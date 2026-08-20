@@ -137,7 +137,7 @@ bool suitsu_check_est (const Fuuro_Vector& fuuro, const int head[38], const int 
 			return false;
 		}
 	}
-	for (int hai = 0; hai <= 30; hai++) {
+	for (int hai = 0; hai < 30; hai++) {
 		if (head[hai] != 0 || kotu[hai] != 0 || syuntu[hai] != 0) {
 			return false;
 		}
