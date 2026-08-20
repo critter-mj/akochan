@@ -202,6 +202,7 @@ void add_move_after_dahai(const std::vector<int>& haiyama, Moves& game_record, c
             if (current_move["type"].string_value() == "kakan") {
                 han_add++; // 槍槓
             }
+            const int houtei_han = (count_tsumo_num_all(game_record) == 70 ? 1 : 0);
             // ハイテイ、
             tehai[hai]++;
             int dora_num = 0;
@@ -215,16 +216,17 @@ void add_move_after_dahai(const std::vector<int>& haiyama, Moves& game_record, c
 
             for (int i = 0; i < tenpai_info.agari_vec.size(); i++) {
                 if (haikind(hai) == tenpai_info.agari_vec[i].hai &&
-                    han_add + tenpai_info.agari_vec[i].han_ron > 0
+                    han_add + houtei_han + tenpai_info.agari_vec[i].han_ron > 0
                 ) {
-                    int agari_ten_tmp = ron_agari(han_add + tenpai_info.agari_vec[i].han_ron + dora_num, tenpai_info.agari_vec[i].fu_ron, game_state.player_state[actor].jikaze == 0);
+                    int agari_ten_tmp = ron_agari(han_add + houtei_han + tenpai_info.agari_vec[i].han_ron + dora_num, tenpai_info.agari_vec[i].fu_ron, game_state.player_state[actor].jikaze == 0);
                     if (agari_ten_tmp > agari_ten) {
                         agari_ten = agari_ten_tmp;
                         agari_id = i;
                     }
                 }
             }
-            const int han = han_add + tenpai_info.agari_vec[agari_id].han_ron + dora_num;
+            assert_with_out(agari_id != -1, "hora confirmation failed after discard");
+            const int han = han_add + houtei_han + tenpai_info.agari_vec[agari_id].han_ron + dora_num;
             const int fu = tenpai_info.agari_vec[agari_id].fu_ron;
             std::array<int, 4> ten_move = ten_move_hora(
                 actor, target, han, fu, get_oya(game_record), game_state.honba, get_kyotaku(game_record), false
@@ -301,6 +303,7 @@ void add_move_after_tsumo(const std::vector<int>& haiyama, Moves& game_record, c
                 han_add++;
             }
         }
+        const int haitei_han = (count_tsumo_num_all(game_record) == 70 ? 1 : 0);
         // ハイテイ、
         tehai[hai]++;
         int dora_num = 0;
@@ -314,16 +317,17 @@ void add_move_after_tsumo(const std::vector<int>& haiyama, Moves& game_record, c
 
         for (int i = 0; i < tenpai_info.agari_vec.size(); i++) {
             if (haikind(hai) == tenpai_info.agari_vec[i].hai &&
-                han_add + tenpai_info.agari_vec[i].han_tsumo > 0
+                han_add + haitei_han + tenpai_info.agari_vec[i].han_tsumo > 0
             ) {
-                int agari_ten_tmp = tsumo_agari(han_add + tenpai_info.agari_vec[i].han_tsumo + dora_num, tenpai_info.agari_vec[i].fu_tsumo, game_state.player_state[actor].jikaze == 0);
+                int agari_ten_tmp = tsumo_agari(han_add + haitei_han + tenpai_info.agari_vec[i].han_tsumo + dora_num, tenpai_info.agari_vec[i].fu_tsumo, game_state.player_state[actor].jikaze == 0);
                 if (agari_ten_tmp > agari_ten) {
                     agari_ten = agari_ten_tmp;
                     agari_id = i;
                 }
             }
         }
-        const int han = han_add + tenpai_info.agari_vec[agari_id].han_tsumo + dora_num;
+        assert_with_out(agari_id != -1, "hora confirmation failed after draw");
+        const int han = han_add + haitei_han + tenpai_info.agari_vec[agari_id].han_tsumo + dora_num;
         const int fu = tenpai_info.agari_vec[agari_id].fu_tsumo;
         std::array<int, 4> ten_move = ten_move_hora(
             actor, actor, han, fu, get_oya(game_record), game_state.honba, get_kyotaku(game_record), false
