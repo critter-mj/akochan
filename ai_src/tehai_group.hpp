@@ -7,7 +7,8 @@
 
 #include "tehai_state2.hpp"
 
-const int CAL_NUM_THREAD = NPROCS;
+// 作業領域の数。スレッド数が少ない環境でも容量が足りるように、最低でも8とする。
+const int CAL_NUM_THREAD = NPROCS < 8 ? 8 : NPROCS;
 
 const int MAX_CANDIDATES_NUM = 200000;
 const int MAX_TA_NUM_PER_THREAD = 100000;
