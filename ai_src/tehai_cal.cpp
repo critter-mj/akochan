@@ -5,6 +5,19 @@ extern std::mutex mtx;
 
 extern Tehai_Calculator_Work tehai_calculator_work;
 
+// 候補 [cn_start, cn_end) を並列に処理する。f には候補の番号と、使ってよい作業領域の番号を渡す。
+// 作業領域はスレッド番号ではなく候補の番号から決める。割り当てが実行時のスレッド数で変わらないので、
+// OMP_NUM_THREADS などでスレッド数が NPROCS と違っていても、同じように動く。
+template <class F> void for_each_candidate(const int cn_start, const int cn_end, F f) {
+	#pragma omp parallel
+	#pragma omp for schedule(dynamic)
+	for (int work_num = 0; work_num < CAL_NUM_THREAD; work_num++) {
+		for (int cn = cn_start + work_num; cn < cn_end; cn += CAL_NUM_THREAD) {
+			f(cn, work_num);
+		}
+	}
+}
+
 Tehai_Calculator::Tehai_Calculator(){
 	reset(0, true);
 }
@@ -343,8 +356,7 @@ void Tehai_Calculator::add_fuuro_node(
 			}
 		}
 	}
-	#pragma omp parallel for
-	for(int cn=cn_start;cn<cn_end;cn++){
+	for_each_candidate(cn_start, cn_end, [&](const int cn, const int work_num) {
 		int fuuro_cand[38] = {};
 		for (int hai=0; hai<38; hai++) {
 			if (hai%10 != 0) {
@@ -371,9 +383,9 @@ void Tehai_Calculator::add_fuuro_node(
 		for(int gn=0;gn<tav_size_tmp;gn++){
 			tehai_calculator_work.candidates_work[cn].add_fuuro(
 				get_ref_ta_cgn(cn, gn), fuuro_cand, fuuro_cand_copy, fuuro_num_begin, fuuro_num_end, fuuro_must, kan_cand,
-				ts_maps[cn], tehai_calculator_work.cal_tav_work, omp_get_thread_num());
+				ts_maps[cn], tehai_calculator_work.cal_tav_work, work_num);
 		}
-	}
+	});
 }
 
 void Tehai_Calculator::set_cand_graph_sub_child(
@@ -747,14 +759,12 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 	clock_t check1 = clock();
 	const int basic_num = 0;
 
-	#pragma omp parallel
-	#pragma omp for
-	for(int cn=0;cn<candidates_size();cn++){
+	for_each_candidate(0, candidates_size(), [&](const int cn, const int work_num) {
 		tehai_calculator_work.candidates_work[cn].set_tav_init(
 			bit_hai_num, tehai_analyzer.tehai_state, fuuro_cand_hai,
-			ts_maps[cn], tehai_calculator_work.cal_tav_work, omp_get_thread_num()
+			ts_maps[cn], tehai_calculator_work.cal_tav_work, work_num
 		);
-	}
+	});
 
 	clock_t check2 = clock();
 	const int enumerate_restriction = fuuro_cand_hai == 0 ? tactics.enumerate_restriction : tactics.enumerate_restriction_fp;
@@ -795,11 +805,9 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 				}
 			}
 		}
-		#pragma omp parallel
-		#pragma omp for
-		for(int cn=0;cn<candidates_size();cn++) {
-			tehai_calculator_work.candidates_work[cn].add_ankan(ankan_cand, ts_maps[cn], tehai_calculator_work.cal_tav_work, omp_get_thread_num());
-		}
+		for_each_candidate(0, candidates_size(), [&](const int cn, const int work_num) {
+			tehai_calculator_work.candidates_work[cn].add_ankan(ankan_cand, ts_maps[cn], tehai_calculator_work.cal_tav_work, work_num);
+		});
 
 		int kakan_cand[38] = {};
 		for (int fn = 0; fn < game_state.player_state[my_pid].fuuro.size(); fn++) {
@@ -810,19 +818,17 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 				}
 			}
 		}
-		#pragma omp parallel
-		#pragma omp for
-		for(int cn=0;cn<candidates_size();cn++) {
-			tehai_calculator_work.candidates_work[cn].add_kakan(kakan_cand, ts_maps[cn], tehai_calculator_work.cal_tav_work, omp_get_thread_num());
-		}
+		for_each_candidate(0, candidates_size(), [&](const int cn, const int work_num) {
+			tehai_calculator_work.candidates_work[cn].add_kakan(kakan_cand, ts_maps[cn], tehai_calculator_work.cal_tav_work, work_num);
+		});
 
 		int daiminkan_cand[38] = {};
-		daiminkan_cand[haikind(fuuro_cand_hai)] = 1;
-		#pragma omp parallel
-		#pragma omp for
-		for(int cn=0;cn<candidates_size();cn++) {
-			tehai_calculator_work.candidates_work[cn].add_daiminkan(daiminkan_cand, ts_maps[cn], tehai_calculator_work.cal_tav_work, omp_get_thread_num());
+		if (fuuro_cand_hai != 0) {
+			daiminkan_cand[haikind(fuuro_cand_hai)] = 1;
 		}
+		for_each_candidate(0, candidates_size(), [&](const int cn, const int work_num) {
+			tehai_calculator_work.candidates_work[cn].add_daiminkan(daiminkan_cand, ts_maps[cn], tehai_calculator_work.cal_tav_work, work_num);
+		});
 
 	}	
 
@@ -833,11 +839,9 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 	}
 
 	if (!game_state.player_state[my_pid].reach_declared && game_state.player_state[my_pid].score >= 1000 && count_tsumo_num_all(game_record) <= 66) {
-		#pragma omp parallel
-		#pragma omp for
-		for(int cn=0;cn<candidates_size();cn++){
-			tehai_calculator_work.candidates_work[cn].add_reach(ts_maps[cn], tehai_calculator_work.cal_tav_work, omp_get_thread_num());
-		}
+		for_each_candidate(0, candidates_size(), [&](const int cn, const int work_num) {
+			tehai_calculator_work.candidates_work[cn].add_reach(ts_maps[cn], tehai_calculator_work.cal_tav_work, work_num);
+		});
 	}
 
 	/*
@@ -858,17 +862,15 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 		tehai_calculator_work.agari_graph_work[i].clear();
 	}
 
-	#pragma omp parallel
-	#pragma omp for
-	for(int cn=0;cn<candidates_size();cn++) {
+	for_each_candidate(0, candidates_size(), [&](const int cn, const int work_num) {
 		tehai_calculator_work.candidates_work[cn].analyze_all_agari(
 			my_pid, game_state, tehai_calculator_work.cal_tav_work,
-			tehai_calculator_work.agari_graph_work[omp_get_thread_num()],
+			tehai_calculator_work.agari_graph_work[work_num],
 			//graph_agariv[cn]
 			tehai_calculator_work.agari_graph_loc,
-			omp_get_thread_num()
+			work_num
 		);
-	}
+	});
 
 	if (out_console) {
 		std::cout << "sub_num_all:" << get_sub_num_all() << std::endl;
@@ -908,11 +910,9 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 		tehai_calculator_work.tsumo_edge_work[i].clear();
 	}
 
-	#pragma omp parallel
-	#pragma omp for
-	for(int cn=0;cn<candidates_size();cn++){
-		set_tsumo_edge(tehai_calculator_work.candidates_work[cn].tehai_change, omp_get_thread_num());
-	}
+	for_each_candidate(0, candidates_size(), [&](const int cn, const int work_num) {
+		set_tsumo_edge(tehai_calculator_work.candidates_work[cn].tehai_change, work_num);
+	});
 
 	clock_t check4 = clock();
 
@@ -966,9 +966,7 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 		std::cout << "tsumo_edge_num_all:" << tsumo_edge_num_all << std::endl;
 	}
 
-	#pragma omp parallel
-	#pragma omp for
-	for(int cn1=0;cn1<candidates_size();cn1++){
+	for_each_candidate(0, candidates_size(), [&](const int cn1, const int work_num) {
 		std::vector<std::array<int, 3>> tsumo_edge_array;
 		for(int hai=1;hai<38;hai++){
 			for(int ho=0;ho<38;ho++){
@@ -977,8 +975,8 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 				}
 			}
 		}
-		set_cand_graph_sub(cn1, tsumo_edge_array, ts_maps, omp_get_thread_num());
-	}
+		set_cand_graph_sub(cn1, tsumo_edge_array, ts_maps, work_num);
+	});
 
 	int action_num_all_work[2] = {};
 	for (int i = 0; i < CAL_NUM_THREAD; i++) {

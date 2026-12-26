@@ -526,7 +526,7 @@ bool is_same_fuuro(const Tehai_State2& ts1, const Tehai_State2& ts2) {
 			if (ts1.get_ankan_num(hai) != ts2.get_ankan_num(hai)) {
 				return false;
 			}
-			if (hai%10 <= 7 && ts1.get_chi_num(hai) != ts2.get_chi_num(hai)) {
+			if (hai < 30 && hai%10 <= 7 && ts1.get_chi_num(hai) != ts2.get_chi_num(hai)) {
 				return false;
 			}
 		}

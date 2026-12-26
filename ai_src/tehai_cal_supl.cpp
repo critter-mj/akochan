@@ -260,7 +260,7 @@ double cal_ori_exp_ako(
 		houjuu_prob[hai] = houjuu_p_hai[tn][hai];
 		if (hai%10 != 0 && using_haikind_array[hai] - tehai_calculator_work.cal_tav_work[loc_first][loc_second].using_haikind_num(hai) > 0){
 			houjuu_prob[hai] = 0.0;
-			if(hai%10 == 5) {
+			if(hai < 30 && hai%10 == 5) {
 				houjuu_prob[hai+5] = 0.0;
 			}
 		}
@@ -298,7 +298,7 @@ double cal_ori_exp(
 		houjuu_prob[hai] = houjuu_p_hai[tn][hai];
 		if (hai%10 != 0 && using_haikind_array[hai] - tehai_calculator_work.cal_tav_work[loc_first][loc_second].using_haikind_num(hai) > 0){
 			houjuu_prob[hai] = 0.0;
-			if (hai % 10 == 5) {
+			if (hai < 30 && hai % 10 == 5) {
 				houjuu_prob[hai+5] = 0.0;
 			}
 		}

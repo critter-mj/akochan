@@ -537,7 +537,7 @@ void Tehai_Analyzer_Basic::cut_tatu(const int my_pid_new, const Game_State& game
 				tps.tatu_hai.pop_back();
 				tps.tatu_hai.pop_back();
 			}
-			if(tehai_tmp[hai] && tehai_tmp[hai+1] && hai<30){
+			if(hai<30 && tehai_tmp[hai] && tehai_tmp[hai+1]){
 				tehai_tmp[hai]--;
 				tehai_tmp[hai+1]--;
 				tps.tatu_hai.push_back(hai);
@@ -548,7 +548,7 @@ void Tehai_Analyzer_Basic::cut_tatu(const int my_pid_new, const Game_State& game
 				tps.tatu_hai.pop_back();
 				tps.tatu_hai.pop_back();
 			}
-			if(tehai_tmp[hai] && tehai_tmp[hai+2] && hai<30 && hai%10<=8){
+			if(hai<30 && hai%10<=8 && tehai_tmp[hai] && tehai_tmp[hai+2]){
 				tehai_tmp[hai]--;
 				tehai_tmp[hai+2]--;
 				tps.tatu_hai.push_back(hai);
