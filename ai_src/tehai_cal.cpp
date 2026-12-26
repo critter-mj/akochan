@@ -817,7 +817,9 @@ void Tehai_Calculator::set_candidates3_multi_thread(const Moves& game_record, co
 		}
 
 		int daiminkan_cand[38] = {};
-		daiminkan_cand[haikind(fuuro_cand_hai)] = 1;
+		if (fuuro_cand_hai != 0) {
+			daiminkan_cand[haikind(fuuro_cand_hai)] = 1;
+		}
 		#pragma omp parallel
 		#pragma omp for
 		for(int cn=0;cn<candidates_size();cn++) {
